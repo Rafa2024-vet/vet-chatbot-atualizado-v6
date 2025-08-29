@@ -1,0 +1,14 @@
+{
+  "info": {
+    "name": "Vet Chatbot Backend",
+    "_postman_id": "f2a2d8b9-1234-4a55-9abc-000000000001",
+    "description": "Coleção básica de endpoints do backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    { "name": "Healthz", "request": { "method": "GET", "header": [], "url": { "raw": "http://localhost:5000/api/healthz", "protocol": "http", "host": ["localhost"], "port": "5000", "path": ["api","healthz"] } } },
+    { "name": "Readyz",  "request": { "method": "GET", "header": [], "url": { "raw": "http://localhost:5000/api/readyz",  "protocol": "http", "host": ["localhost"], "port": "5000", "path": ["api","readyz"]  } } },
+    { "name": "Whoami",  "request": { "method": "GET", "header": [], "url": { "raw": "http://localhost:5000/api/whoami",  "protocol": "http", "host": ["localhost"], "port": "5000", "path": ["api","whoami"]  } } },
+    { "name": "Session Demo (com cookie)", "event": [{ "listen": "prerequest", "script": { "exec": ["pm.request.headers.upsert({key: 'Cookie', value: pm.environment.get('cookie') || ''});"], "type": "text/javascript" } }], "request": { "method": "GET", "header": [], "url": { "raw": "http://localhost:5000/api/session-demo", "protocol": "http", "host": ["localhost"], "port": "5000", "path": ["api","session-demo"] } } }
+  ]
+}

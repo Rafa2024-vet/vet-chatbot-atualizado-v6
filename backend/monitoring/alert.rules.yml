@@ -1,0 +1,221 @@
+# Prometheus Alert Rules for VetChatBot
+groups:
+  - name: vetchat-application
+    rules:
+      # Application Health
+      - alert: VetChatBackendDown
+        expr: up{job="vetchat-backend"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: vetchat-backend
+        annotations:
+          summary: "VetChat Backend is down"
+          description: "VetChat Backend has been down for more than 30 seconds"
+
+      - alert: VetChatBackendHighLatency
+        expr: rate(http_request_duration_seconds_sum[5m]) / rate(http_request_duration_seconds_count[5m]) > 1
+        for: 2m
+        labels:
+          severity: warning
+          service: vetchat-backend
+        annotations:
+          summary: "High latency on VetChat Backend"
+          description: "Average response time is {{ $value }}s over the last 5 minutes"
+
+      - alert: VetChatBackendHighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.1
+        for: 1m
+        labels:
+          severity: critical
+          service: vetchat-backend
+        annotations:
+          summary: "High error rate on VetChat Backend"
+          description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes"
+
+      # Authentication Issues
+      - alert: VetChatHighAuthFailures
+        expr: rate(http_requests_total{endpoint="/api/auth/login",status="401"}[5m]) > 5
+        for: 1m
+        labels:
+          severity: warning
+          service: authentication
+        annotations:
+          summary: "High authentication failure rate"
+          description: "{{ $value }} failed login attempts per second over the last 5 minutes"
+
+      # Rate Limiting
+      - alert: VetChatRateLimitHit
+        expr: rate(http_requests_total{status="429"}[5m]) > 1
+        for: 1m
+        labels:
+          severity: warning
+          service: rate-limiting
+        annotations:
+          summary: "Rate limiting frequently triggered"
+          description: "Rate limit is being hit {{ $value }} times per second"
+
+  - name: vetchat-infrastructure
+    rules:
+      # MongoDB
+      - alert: MongoDBDown
+        expr: up{job="mongodb"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: mongodb
+        annotations:
+          summary: "MongoDB is down"
+          description: "MongoDB has been unreachable for more than 30 seconds"
+
+      - alert: MongoDBHighConnections
+        expr: mongodb_connections{state="current"} > 80
+        for: 2m
+        labels:
+          severity: warning
+          service: mongodb
+        annotations:
+          summary: "MongoDB high connection count"
+          description: "MongoDB has {{ $value }} active connections"
+
+      # Redis
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "Redis is down"
+          description: "Redis has been unreachable for more than 30 seconds"
+
+      - alert: RedisHighMemoryUsage
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.9
+        for: 2m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis high memory usage"
+          description: "Redis memory usage is {{ $value | humanizePercentage }}"
+
+      - alert: RedisHighConnections
+        expr: redis_connected_clients > 100
+        for: 2m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis high connection count"
+          description: "Redis has {{ $value }} active connections"
+
+  - name: system-resources
+    rules:
+      # CPU Usage
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "High CPU usage"
+          description: "CPU usage is {{ $value }}% on {{ $labels.instance }}"
+
+      # Memory Usage
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 2m
+        labels:
+          severity: critical
+          service: system
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is {{ $value }}% on {{ $labels.instance }}"
+
+      # Disk Space
+      - alert: LowDiskSpace
+        expr: (1 - (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"})) * 100 > 85
+        for: 1m
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "Low disk space"
+          description: "Disk usage is {{ $value }}% on {{ $labels.instance }} filesystem {{ $labels.mountpoint }}"
+
+      # Docker Container Issues
+      - alert: ContainerDown
+        expr: absent(container_last_seen{name=~"vetchat-.+"})
+        for: 30s
+        labels:
+          severity: critical
+          service: docker
+        annotations:
+          summary: "VetChat container is down"
+          description: "Container {{ $labels.name }} is not running"
+
+      - alert: ContainerHighCPU
+        expr: rate(container_cpu_usage_seconds_total{name=~"vetchat-.+"}[5m]) * 100 > 80
+        for: 2m
+        labels:
+          severity: warning
+          service: docker
+        annotations:
+          summary: "Container high CPU usage"
+          description: "Container {{ $labels.name }} CPU usage is {{ $value }}%"
+
+      - alert: ContainerHighMemory
+        expr: container_memory_usage_bytes{name=~"vetchat-.+"} / container_spec_memory_limit_bytes{name=~"vetchat-.+"} * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+          service: docker
+        annotations:
+          summary: "Container high memory usage"
+          description: "Container {{ $labels.name }} memory usage is {{ $value }}%"
+
+  - name: business-metrics
+    rules:
+      # User Activity
+      - alert: LowUserActivity
+        expr: rate(http_requests_total{endpoint="/api/auth/login"}[1h]) < 0.1
+        for: 30m
+        labels:
+          severity: info
+          service: business
+        annotations:
+          summary: "Low user login activity"
+          description: "Only {{ $value }} logins per second over the last hour"
+
+      # Chat Activity
+      - alert: HighChatVolume
+        expr: rate(http_requests_total{endpoint="/api/chat/complete"}[5m]) > 10
+        for: 1m
+        labels:
+          severity: info
+          service: business
+        annotations:
+          summary: "High chat volume"
+          description: "{{ $value }} chat requests per second - may need scaling"
+
+      # External Service Issues
+      - alert: OllamaServiceDown
+        expr: up{job="ollama"} == 0
+        for: 1m
+        labels:
+          severity: warning
+          service: ollama
+        annotations:
+          summary: "Ollama AI service is down"
+          description: "Ollama service has been unreachable for more than 1 minute"
+
+      - alert: OllamaHighLatency
+        expr: rate(http_request_duration_seconds_sum{job="ollama"}[5m]) / rate(http_request_duration_seconds_count{job="ollama"}[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+          service: ollama
+        annotations:
+          summary: "Ollama high response time"
+          description: "Ollama average response time is {{ $value }}s"

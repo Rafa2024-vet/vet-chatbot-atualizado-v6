@@ -1,0 +1,95 @@
+{
+  "symptoms": {
+    "respiratory": {
+      "cough": {
+        "types": ["seca", "úmida", "rouca", "engasgada"],
+        "causes": ["tosse dos canis", "doença cardíaca", "alergia", "pneumonia"],
+        "severity": ["leve", "moderada", "grave"],
+        "duration": ["aguda", "crônica"],
+        "associated_symptoms": ["febre", "letargia", "perda_apetite", "secreção_nasal"]
+      },
+      "dyspnea": {
+        "signs": ["respiração_boca_aberta", "respiração_rápida", "mucosas_azuladas", "posição_ortopneica"],
+        "causes": ["insuficiência_cardíaca", "pneumonia", "obstrução_vias_aéreas", "edema_pulmonar"],
+        "emergency": true,
+        "immediate_care": ["manter_calmo", "ambiente_fresco", "oxigênio", "veterinário_urgente"]
+      }
+    },
+    "gastrointestinal": {
+      "vomiting": {
+        "frequency": ["ocasional", "frequente", "persistente"],
+        "content": ["comida", "bile", "sangue", "espuma", "objeto_estranho"],
+        "timing": ["após_comer", "manhã", "noite", "jejum"],
+        "associated": ["diarreia", "letargia", "desidratação", "dor_abdominal"]
+      },
+      "diarrhea": {
+        "consistency": ["pastosa", "líquida", "sanguinolenta", "mucosa"],
+        "frequency": ["ocasional", "frequente", "contínua"],
+        "duration": ["aguda", "crônica"],
+        "causes": ["mudança_dieta", "parasitas", "infecção", "stress", "doença_inflamatória"]
+      }
+    },
+    "musculoskeletal": {
+      "lameness": {
+        "severity": ["leve", "moderada", "grave", "apoio_nulo"],
+        "affected_limbs": ["anterior_direito", "anterior_esquerdo", "posterior_direito", "posterior_esquerdo"],
+        "onset": ["súbito", "gradual"],
+        "causes": ["trauma", "artrite", "displasia", "ruptura_ligamento", "osteosarcoma"]
+      }
+    },
+    "dermatological": {
+      "itching": {
+        "intensity": ["leve", "moderado", "intenso"],
+        "affected_areas": ["orelhas", "patas", "abdome", "dorso", "face"],
+        "causes": ["alergia_alimentar", "alergia_ambiental", "parasitas", "infecção_bacteriana"],
+        "signs": ["lambedura", "mordida", "arranhão", "hair_loss", "lesões_cutâneas"]
+      }
+    },
+    "behavioral": {
+      "lethargy": {
+        "severity": ["leve", "moderada", "grave"],
+        "duration": ["horas", "dias", "semanas"],
+        "associated": ["perda_apetite", "febre", "dor", "depressão"],
+        "causes": ["doença_sistêmica", "dor", "depressão", "idade_avançada"]
+      },
+      "aggression": {
+        "triggers": ["dor", "medo", "territorialidade", "proteção_recursos"],
+        "types": ["súbita", "gradual", "específica_situação"],
+        "warning_signs": ["rosnado", "pelos_eriçados", "postura_rígida", "evitação"]
+      }
+    }
+  },
+  "common_conditions": {
+    "kennel_cough": {
+      "symptoms": ["tosse_seca", "engasgos", "espirros", "secreção_nasal_leve"],
+      "severity": "leve_moderada",
+      "contagious": true,
+      "treatment": ["repouso", "isolamento", "umidificação", "antitussígenos"],
+      "duration": "7-14_dias"
+    },
+    "gastroenteritis": {
+      "symptoms": ["vômito", "diarreia", "perda_apetite", "desidratação"],
+      "severity": "leve_grave",
+      "treatment": ["jejum", "hidratação", "dieta_branda", "probióticos"],
+      "warning_signs": ["sangue", "desidratação_severa", "letargia_extrema"]
+    },
+    "hip_dysplasia": {
+      "symptoms": ["claudicação", "dificuldade_levantar", "reluctância_exercício", "atrofia_muscular"],
+      "breeds_prone": ["pastor_alemão", "labrador", "golden_retriever", "rottweiler"],
+      "severity": "leve_grave",
+      "management": ["peso_ideal", "exercício_moderado", "fisioterapia", "anti-inflamatórios"]
+    }
+  },
+  "emergency_signs": [
+    "dificuldade_respiratória_severa",
+    "convulsões",
+    "perda_consciência",
+    "trauma_grave",
+    "sangramento_abundante",
+    "intoxicação_suspeita",
+    "dilatação_gástrica",
+    "hipertermia_severa",
+    "hipotermia_severa",
+    "paralisia_súbita"
+  ]
+}

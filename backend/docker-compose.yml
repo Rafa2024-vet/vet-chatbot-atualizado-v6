@@ -1,0 +1,109 @@
+# backend/docker-compose.yml
+# Compose v2: sem "version:" (obsoleto)
+services:
+  mongo:
+    image: mongo:7
+    container_name: vetchat_mongo
+    ports:
+      - "27017:27017"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD}
+
+  redis:
+    image: redis:7
+    container_name: vetchat_redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - redis_data:/data
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: vetchat_prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+    # Dica: se estiver no Linux, isso garante que "host.docker.internal" resolva para o host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Arquivo de configuração do Prometheus
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # Armazenamento de séries temporais (persistência opcional)
+      - prometheus_data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:9090/-/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on: []
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    container_name: vetchat_grafana
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD}
+      # (Opcional) acelera o auto-provisioning
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/vetchat-node-app.json
+    volumes:
+      # Dados do Grafana (usuários, configurações persistentes)
+      - grafana_data:/var/lib/grafana
+      # Provisionamento de datasources (Prometheus) – já deixamos pronto
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      # Provisionamento de dashboards (apontando para o path abaixo)
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+      # Diretório onde ficam os JSONs de dashboards
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      prometheus:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:latest
+    container_name: vetchat_nginx
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - backend
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+  redis_data:
+  grafana_data:
+  prometheus_data:

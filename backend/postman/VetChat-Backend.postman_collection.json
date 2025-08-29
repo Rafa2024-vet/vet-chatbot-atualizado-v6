@@ -1,0 +1,25 @@
+{
+  "info": {
+    "name": "VetChat Backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "c2f67a3e-0c6e-4bfb-bdb1-0c1a3a9b1e11"
+  },
+  "item": [
+    {
+      "name": "healthz",
+      "request": { "method": "GET", "url": "http://localhost:5000/api/healthz" }
+    },
+    {
+      "name": "readyz",
+      "request": { "method": "GET", "url": "http://localhost:5000/api/readyz" }
+    },
+    {
+      "name": "metrics",
+      "request": { "method": "GET", "url": "http://localhost:5000/api/metrics" }
+    },
+    {
+      "name": "whoami",
+      "request": { "method": "GET", "url": "http://localhost:5000/api/whoami" }
+    }
+  ]
+}

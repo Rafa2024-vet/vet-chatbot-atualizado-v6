@@ -1,0 +1,132 @@
+{
+  "symptoms": {
+    "urinary": {
+      "inappropriate_urination": {
+        "locations": ["fora_caixa_areia", "superfícies_verticais", "cama", "sofá"],
+        "causes": ["problemas_médicos", "stress", "marcação_territorial", "caixa_suja"],
+        "urgency": "alta",
+        "evaluation": ["exame_urina", "cultura", "ultrassom"]
+      },
+      "dysuria": {
+        "signs": ["esforço_urinar", "pequenas_quantidades", "vocalização", "lambedura_genital"],
+        "causes": ["cistite", "cálculos", "obstrução_uretral", "tumor"],
+        "emergency": true,
+        "immediate_care": ["veterinário_urgente", "não_esperar", "obstrução_fatal"]
+      }
+    },
+    "respiratory": {
+      "asthma": {
+        "signs": ["respiração_ofegante", "tosse", "respiração_boca_aberta", "posição_agachada"],
+        "triggers": ["poeira", "pólen", "fumaça", "stress", "mudanças_temperatura"],
+        "severity": ["leve", "moderada", "grave", "crise_asmática"],
+        "management": ["evitar_triggers", "broncodilatadores", "corticosteroides"]
+      },
+      "upper_respiratory_infection": {
+        "symptoms": ["espirros", "secreção_nasal", "olhos_lacrimejantes", "úlceras_boca"],
+        "causes": ["herpesvirus", "calicivirus", "clamídia", "bordetella"],
+        "contagious": true,
+        "treatment": ["cuidados_suporte", "limpeza_nasal", "antibióticos_se_secundária"]
+      }
+    },
+    "gastrointestinal": {
+      "vomiting": {
+        "types": ["agudo", "crônico", "bolas_pelo", "comida_não_digerida"],
+        "frequency": ["ocasional", "diário", "múltiplas_vezes_dia"],
+        "causes": ["bolas_pelo", "comer_rápido", "mudança_dieta", "doença_renal", "hipertireoidismo"],
+        "associated": ["perda_peso", "letargia", "diarreia", "desidratação"]
+      },
+      "constipation": {
+        "signs": ["esforço_defecar", "fezes_secas_duras", "frequência_reduzida", "vocalização"],
+        "causes": ["desidratação", "bolas_pelo", "megacólon", "dor", "stress"],
+        "complications": ["impactação", "megacólon", "perfuração"]
+      }
+    },
+    "behavioral": {
+      "excessive_grooming": {
+        "areas": ["barriga", "pernas", "dorso", "base_cauda"],
+        "causes": ["stress", "alergia", "parasitas", "dor", "tédio"],
+        "signs": ["alopecia", "lesões_cutâneas", "dermatite", "feridas"],
+        "management": ["reduzir_stress", "enriquecimento_ambiental", "tratamento_causa_base"]
+      },
+      "hiding": {
+        "locations": ["embaixo_móveis", "locais_altos", "lugares_escuros"],
+        "causes": ["doença", "stress", "mudanças_ambiente", "dor", "medo"],
+        "significance": "indicador_importante_problema",
+        "evaluation": ["exame_físico", "história_ambiental", "mudanças_recentes"]
+      }
+    },
+    "oral": {
+      "dental_disease": {
+        "signs": ["halitose", "tártaro", "gengivite", "dificuldade_comer", "salivação"],
+        "severity": ["leve", "moderada", "grave", "doença_periodontal_avançada"],
+        "complications": ["dor", "perda_dentes", "infecção_sistêmica"],
+        "prevention": ["escovação", "ração_dental", "petiscos_dentais"]
+      }
+    }
+  },
+  "common_conditions": {
+    "flutd": {
+      "full_name": "Feline Lower Urinary Tract Disease",
+      "symptoms": ["cistite_idiopática", "cristais_urina", "cálculos", "obstrução_uretral"],
+      "risk_factors": ["machos", "castrados", "sobrepeso", "stress", "dieta_seca"],
+      "prevention": ["múltiplas_caixas", "água_fresca", "dieta_úmida", "reduzir_stress"],
+      "emergency": "obstrução_uretral_machos"
+    },
+    "hyperthyroidism": {
+      "symptoms": ["perda_peso", "aumento_apetite", "hiperatividade", "vocalização_excessiva"],
+      "age_group": "gatos_idosos",
+      "diagnosis": ["T4_elevado", "exame_físico", "histórico"],
+      "treatment": ["medicação", "dieta_terapêutica", "iodo_radioativo", "cirurgia"]
+    },
+    "chronic_kidney_disease": {
+      "symptoms": ["aumento_sede", "aumento_urinação", "perda_peso", "letargia", "vômito"],
+      "stages": ["1", "2", "3", "4"],
+      "management": ["dieta_renal", "hidratação", "controle_pressão", "suporte_nutricional"],
+      "monitoring": ["creatinina", "BUN", "fósforo", "pressão_arterial"]
+    },
+    "diabetes": {
+      "symptoms": ["aumento_sede", "aumento_urinação", "aumento_apetite", "perda_peso"],
+      "risk_factors": ["obesidade", "machos_castrados", "idade_média", "inatividade"],
+      "treatment": ["insulina", "dieta_controlada", "exercício", "monitoramento_glicose"],
+      "complications": ["cetoacidose", "neuropatia", "cataratas"]
+    }
+  },
+  "species_specific": {
+    "litter_box_preferences": {
+      "number": "número_gatos_mais_um",
+      "location": ["privado", "acessível", "longe_comida"],
+      "substrate": ["areia_aglomerante", "sem_perfume", "textura_fina"],
+      "cleaning": ["diário", "troca_completa_semanal"],
+      "problems": ["aversão_substrato", "local_inadequado", "caixa_suja", "stress"]
+    },
+    "stress_indicators": [
+      "esconder_se",
+      "alteração_apetite",
+      "alteração_eliminação",
+      "grooming_excessivo",
+      "agressividade",
+      "vocalização_excessiva",
+      "mudança_padrão_sono"
+    ],
+    "environmental_enrichment": [
+      "prateleiras_altas",
+      "brinquedos_interativos",
+      "arranhadores",
+      "esconderijos",
+      "janelas_observação",
+      "rotação_brinquedos"
+    ]
+  },
+  "emergency_signs": [
+    "obstrução_uretral",
+    "dificuldade_respiratória_severa",
+    "convulsões",
+    "trauma_grave",
+    "intoxicação",
+    "não_urinar_24h",
+    "letargia_extrema",
+    "hipertermia_severa",
+    "vômito_persistente_sangue",
+    "paralisia_súbita"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "info": {
+    "name": "VetChat Backend - Health & Metrics",
+    "_postman_id": "0b7b9a6f-9c3a-4c7f-8f7b-a11111111111",
+    "description": "Endpoints de health, readiness, metrics e sessão",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "healthz",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/healthz"
+      }
+    },
+    {
+      "name": "readyz",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/readyz"
+      }
+    },
+    {
+      "name": "metrics",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/metrics"
+      }
+    },
+    {
+      "name": "whoami (session counter)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/whoami"
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:5000" }
+  ]
+}

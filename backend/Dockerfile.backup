@@ -1,0 +1,40 @@
+# Dockerfile for MongoDB Backup Service
+FROM alpine:3.18
+
+# Install required packages
+RUN apk add --no-cache \
+    mongodb-tools \
+    aws-cli \
+    curl \
+    bash \
+    gzip \
+    tar \
+    openssl \
+    dcron \
+    tzdata
+
+# Set timezone
+ENV TZ=UTC
+
+# Create backup user and directory
+RUN adduser -D -s /bin/bash backup && \
+    mkdir -p /backups /scripts && \
+    chown -R backup:backup /backups
+
+# Copy backup scripts
+COPY scripts/backup-mongodb.sh /scripts/backup-mongodb.sh
+COPY scripts/restore-mongodb.sh /scripts/restore-mongodb.sh
+COPY scripts/backup-metrics.sh /scripts/backup-metrics.sh
+
+# Make scripts executable
+RUN chmod +x /scripts/*.sh
+
+# Switch to backup user
+USER backup
+
+# Health check
+HEALTHCHECK --interval=1h --timeout=10s --retries=2 \
+    CMD test -f /backups/last_backup_success || exit 1
+
+# Default command
+CMD ["crond", "-f", "-l", "8"]

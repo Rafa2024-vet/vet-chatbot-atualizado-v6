@@ -1,0 +1,37 @@
+{
+  "id": null,
+  "uid": "vetchat-node-app",
+  "title": "VetChat - Node App",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "App Ready",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "app_ready" }]
+    },
+    {
+      "type": "stat",
+      "title": "Mongo",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "dep_mongo_status" }]
+    },
+    {
+      "type": "stat",
+      "title": "Redis",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "refId": "A", "expr": "dep_redis_status" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Event Loop Lag (mean)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 },
+      "targets": [{ "refId": "A", "expr": "nodejs_eventloop_lag_mean_seconds" }],
+      "options": { "legend": { "showLegend": true } }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "title": "VetChat Backend - Básico",
+  "timezone": "browser",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "App Ready",
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "app_ready" }]
+    },
+    {
+      "type": "stat",
+      "title": "Mongo Status",
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "dep_mongo_status" }]
+    },
+    {
+      "type": "stat",
+      "title": "Redis Status",
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "dep_redis_status" }]
+    },
+    {
+      "type": "timeSeries",
+      "title": "CPU (process_cpu_seconds_total)",
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "rate(process_cpu_seconds_total[1m])" }]
+    },
+    {
+      "type": "timeSeries",
+      "title": "Heap usado (nodejs_heap_size_used_bytes)",
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "nodejs_heap_size_used_bytes" }]
+    }
+  ],
+  "schemaVersion": 38,
+  "version": 1,
+  "uid": "vetchat-basic"
+}

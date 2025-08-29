@@ -1,0 +1,55 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2025-08-26T00:00:00.000Z",
+  "__export_source": "insomnia.desktop.app:2025.1.0",
+  "resources": [
+    {
+      "_id": "wrk_vetchat",
+      "_type": "workspace",
+      "name": "VetChat Backend",
+      "description": "Coleção com healthz, readyz, metrics e whoami."
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_vetchat",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://127.0.0.1:5000"
+      }
+    },
+    {
+      "_id": "req_healthz",
+      "_type": "request",
+      "parentId": "wrk_vetchat",
+      "name": "GET /api/healthz",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/healthz"
+    },
+    {
+      "_id": "req_readyz",
+      "_type": "request",
+      "parentId": "wrk_vetchat",
+      "name": "GET /api/readyz",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/readyz"
+    },
+    {
+      "_id": "req_metrics",
+      "_type": "request",
+      "parentId": "wrk_vetchat",
+      "name": "GET /api/metrics",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/metrics"
+    },
+    {
+      "_id": "req_whoami",
+      "_type": "request",
+      "parentId": "wrk_vetchat",
+      "name": "GET /api/whoami",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/whoami"
+    }
+  ]
+}

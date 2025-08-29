@@ -1,0 +1,36 @@
+# === Node / monorepo ===
+node_modules/
+**/node_modules/
+
+# === Builds, bundles, coverage ===
+dist/
+build/
+coverage/
+
+# === SO / IDE ===
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# === Logs & runtime ===
+*.log
+logs/
+uploads/
+reports/
+
+# === Env (não versionar segredos) ===
+.env
+*.env
+**/.env
+**/.env.local
+**/.env.development.local
+**/.env.test.local
+**/.env.production.local
+
+# Permitir apenas templates
+!backend/.env.example
+!frontend/.env.example
+
+# Chaves
+*.pem

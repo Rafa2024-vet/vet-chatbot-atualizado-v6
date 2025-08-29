@@ -1,0 +1,235 @@
+openapi: 3.0.3
+info:
+  title: VetChat API
+  version: "1.0.0"
+servers:
+  - url: http://127.0.0.1:5000
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sid
+  schemas:
+    UserPublic:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        name: { type: string }
+      required: [id, email]
+    RegisterRequest:
+      type: object
+      required: [email, password, name]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    Pet:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string }
+        species: { type: string, enum: [dog, cat, other] }
+        breed: { type: string }
+        ageYears: { type: integer, minimum: 0 }
+        sex: { type: string, enum: [male, female, unknown] }
+        owner: { type: string }
+      required: [name, species]
+    PetCreateRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        species: { type: string, enum: [dog, cat, other], default: other }
+        breed: { type: string, default: "" }
+        ageYears: { type: integer, minimum: 0, default: 0 }
+        sex: { type: string, enum: [male, female, unknown], default: unknown }
+    PetUpdateRequest:
+      type: object
+      properties:
+        name: { type: string }
+        species: { type: string, enum: [dog, cat, other] }
+        breed: { type: string }
+        ageYears: { type: integer, minimum: 0 }
+        sex: { type: string, enum: [male, female, unknown] }
+
+paths:
+  /api/healthz:
+    get:
+      summary: Health check
+      responses:
+        "200": { description: OK }
+
+  /api/readyz:
+    get:
+      summary: Readiness probe
+      responses:
+        "200": { description: Ready }
+        "503": { description: Not ready }
+
+  /api/auth/register:
+    post:
+      summary: Cria usuário e abre sessão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/UserPublic" }
+        "409": { description: E-mail em uso }
+        "400": { description: Validação inválida }
+
+  /api/auth/login:
+    post:
+      summary: Autentica e abre sessão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/UserPublic" }
+        "401": { description: Credenciais inválidas }
+        "400": { description: Validação inválida }
+
+  /api/auth/logout:
+    post:
+      summary: Encerra a sessão atual
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { description: Não autenticado }
+
+  /api/auth/me:
+    get:
+      summary: Retorna o usuário da sessão
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/UserPublic" }
+        "401": { description: Não autenticado }
+
+  /api/pets:
+    get:
+      summary: Lista pets do usuário
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Pet" }
+        "401": { description: Não autenticado }
+
+    post:
+      summary: Cria pet
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PetCreateRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  item: { $ref: "#/components/schemas/Pet" }
+        "401": { description: Não autenticado }
+        "400": { description: Validação inválida }
+
+  /api/pets/{id}:
+    get:
+      summary: Detalhe do pet
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  item: { $ref: "#/components/schemas/Pet" }
+        "404": { description: Não encontrado }
+        "401": { description: Não autenticado }
+
+    patch:
+      summary: Atualiza parcial
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PetUpdateRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  item: { $ref: "#/components/schemas/Pet" }
+        "404": { description: Não encontrado }
+        "401": { description: Não autenticado }
+        "400": { description: Validação inválida }
+
+    delete:
+      summary: Remove pet
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+        "404": { description: Não encontrado }
+        "401": { description: Não autenticado }

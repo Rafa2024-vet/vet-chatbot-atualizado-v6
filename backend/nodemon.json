@@ -1,0 +1,7 @@
+{
+  "watch": ["index.js", "server.js", "src/**/*.js", ".env*", "nodemon.json"],
+  "ext": "js,json",
+  "ignore": ["reports/*", "node_modules/*", "tests/*", "coverage/*"],
+  "exec": "node index.js",
+  "signal": "SIGINT"
+}

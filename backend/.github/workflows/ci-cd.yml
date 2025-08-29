@@ -1,0 +1,342 @@
+name: VetChatBot CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  NODE_VERSION: '18.x'
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/vetchat-backend
+
+jobs:
+  # Security and Code Quality Checks
+  security-scan:
+    name: Security & Quality Scan
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run security audit
+        run: npm audit --audit-level moderate
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Check for hardcoded secrets
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: main
+          head: HEAD
+
+      - name: Run custom security validation
+        run: node scripts/validate-fixes.js
+
+  # Automated Testing
+  test:
+    name: Automated Tests
+    runs-on: ubuntu-latest
+    needs: security-scan
+
+    services:
+      mongodb:
+        image: mongo:7.0
+        env:
+          MONGO_INITDB_ROOT_USERNAME: admin
+          MONGO_INITDB_ROOT_PASSWORD: password
+          MONGO_INITDB_DATABASE: vetchat_test
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 27017:27017
+
+      redis:
+        image: redis:7.2-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup test environment
+        run: |
+          cp .env.test .env
+          echo "SESSION_SECRET=$(openssl rand -hex 32)" >> .env
+
+      - name: Run MongoDB setup script
+        run: node scripts/setup.js
+        env:
+          MONGO_URI: mongodb://admin:password@localhost:27017/vetchat_test?authSource=admin
+          REDIS_URL: redis://localhost:6379
+          SESSION_SECRET: ${{ secrets.TEST_SESSION_SECRET || 'test-session-secret-32-chars-minimum' }}
+
+      - name: Run unit tests
+        run: npm test
+        env:
+          MONGO_URI: mongodb://admin:password@localhost:27017/vetchat_test?authSource=admin
+          REDIS_URL: redis://localhost:6379
+
+      - name: Run integration tests
+        run: node scripts/comprehensive-test.js
+        env:
+          MONGO_URI: mongodb://admin:password@localhost:27017/vetchat_test?authSource=admin
+          REDIS_URL: redis://localhost:6379
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            test-results.json
+            coverage/
+
+  # Docker Build and Security Scan
+  docker-build:
+    name: Docker Build & Security Scan
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'push'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile.prod
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+
+      - name: Upload Trivy scan results
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      - name: Push Docker image
+        if: github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile.prod
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  # Production Deployment
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [docker-build]
+    if: github.ref == 'refs/heads/main'
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup deployment environment
+        run: |
+          echo "DEPLOYMENT_TIME=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_ENV
+          echo "VERSION=$(echo ${GITHUB_SHA::8})" >> $GITHUB_ENV
+
+      - name: Deploy to production server
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USER }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          port: ${{ secrets.PROD_SSH_PORT || 22 }}
+          script: |
+            cd /opt/vetchat
+            
+            # Backup current deployment
+            sudo docker-compose -f docker-compose.prod.yml exec -T vetchat-backend \
+              node scripts/backup-mongodb.sh
+            
+            # Update application
+            git pull origin main
+            
+            # Update environment
+            sudo docker-compose -f docker-compose.prod.yml pull
+            
+            # Run pre-deployment checks
+            sudo docker-compose -f docker-compose.prod.yml run --rm vetchat-backend \
+              node scripts/validate-fixes.js
+            
+            # Deploy with zero-downtime
+            sudo docker-compose -f docker-compose.prod.yml up -d --remove-orphans
+            
+            # Wait for services to be ready
+            sleep 30
+            
+            # Health check
+            curl -f http://localhost:5000/api/healthz || exit 1
+            curl -f http://localhost:5000/api/readyz || exit 1
+            
+            # Cleanup old images
+            sudo docker image prune -f
+
+      - name: Run post-deployment tests
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USER }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          script: |
+            cd /opt/vetchat
+            
+            # Test critical endpoints
+            curl -f https://api.yourdomain.com/api/healthz
+            curl -f https://api.yourdomain.com/api/readyz
+            
+            # Test database connectivity
+            sudo docker-compose -f docker-compose.prod.yml exec -T mongodb \
+              mongosh --eval "db.adminCommand('ping')"
+
+      - name: Notify deployment success
+        uses: 8398a7/action-slack@v3
+        with:
+          status: success
+          text: |
+            🚀 VetChatBot production deployment successful!
+            
+            📦 Version: ${{ env.VERSION }}
+            🕐 Time: ${{ env.DEPLOYMENT_TIME }}
+            🌐 URL: https://api.yourdomain.com
+            
+            ✅ Health checks passed
+            ✅ Database connectivity verified
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+  # Staging Deployment
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: [test]
+    if: github.ref == 'refs/heads/develop'
+    environment: staging
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy to staging server
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.STAGING_HOST }}
+          username: ${{ secrets.STAGING_USER }}
+          key: ${{ secrets.STAGING_SSH_KEY }}
+          script: |
+            cd /opt/vetchat-staging
+            git pull origin develop
+            sudo docker-compose -f docker-compose.staging.yml up -d --build
+            
+            # Wait and test
+            sleep 20
+            curl -f http://localhost:5001/api/healthz
+
+      - name: Run staging tests
+        run: |
+          # Run comprehensive test suite against staging
+          STAGING_URL=https://staging-api.yourdomain.com npm run test:e2e
+
+  # Security Monitoring
+  security-monitoring:
+    name: Security Monitoring
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run OWASP ZAP security scan
+        uses: zaproxy/action-full-scan@v0.4.0
+        with:
+          target: 'https://staging-api.yourdomain.com'
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-a'
+
+      - name: Monitor for new vulnerabilities
+        run: |
+          # Check for new CVEs in dependencies
+          npx audit-ci --moderate
+
+      - name: Update security dashboard
+        run: |
+          # Update security metrics
+          curl -X POST ${{ secrets.SECURITY_WEBHOOK_URL }} \
+            -H "Content-Type: application/json" \
+            -d '{
+              "deployment": "${{ github.sha }}",
+              "timestamp": "'$(date -u +%Y-%m-%dT%H:%M:%SZ)'",
+              "status": "success",
+              "security_scan": "passed"
+            }'

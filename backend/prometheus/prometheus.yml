@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: 'node-app'
+    metrics_path: /api/metrics
+    static_configs:
+      # Como você está no Windows com Docker Desktop, host.docker.internal funciona:
+      - targets: ['host.docker.internal:5000']
+
+  # (opcional) o próprio Prometheus
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
